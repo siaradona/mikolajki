@@ -40,7 +40,11 @@ const QUIZ = [
     react: 'Dobra odpowiedź. Spokojnie, dostaniesz wszystkie trzy 😘' },
   { q: 'Czy jesteś gotowa na kilka nocy tylko we dwoje?', opts: ['Tak', 'Bardzo, bardzo tak'],
     react: 'Niunia i Zuzia też się zgodziły (za smaczki 🐶🐶)' },
+  { q: 'Jak gorący ma być ten wyjazd?', heat: true,
+    react: 'Zanotowano: temperatura krytyczna 🔥 Mikołaj radzi spakować mniej ubrań, niż planowałaś 😈' },
 ];
+const HEAT_LBL = [[.2, 'Zimno jak na Gubałówce 🧊'], [.45, 'Ciepło jak przy kominku ☕'], [.75, 'Gorąco jak w saunie 🔥'],
+  [.999, 'Coraz goręcej… 😏'], [1, 'Przegrzanie! Mikołaj ostrzegał 😈']];
 const DODGE = ['Na pewno? 🤨', 'Hehe, nie 😏', 'Nie ma opcji', 'Mikołaj widzi…', 'Serio? 🙈'];
 const introEl = $('[data-step="intro"]');
 QUIZ.slice().reverse().forEach((q, ri) => {
@@ -50,7 +54,12 @@ QUIZ.slice().reverse().forEach((q, ri) => {
     <div class="dots">${QUIZ.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</div>
     <div class="kicker">Test grzeczności · ${i + 1}/${QUIZ.length}</div>
     <h2 class="disp">${q.q}</h2>
-    <div class="opts">${q.opts.map(o => `<button class="opt">${o}</button>`).join('')}${q.runaway ? `<button class="opt run">${q.runaway}</button>` : ''}</div>
+    ${q.heat ? `<div class="heat">
+      <div class="heat-read"><span class="heat-num">-8</span><sup>°C</sup></div>
+      <div class="heat-lbl">Przesuń serduszko w prawo</div>
+      <div class="heat-track"><div class="heat-fill"></div><div class="heat-thumb">❤︎</div></div>
+      <div class="heat-scale"><span>🧊</span><span>☕</span><span>🔥</span><span>😈</span></div>
+    </div>` : `<div class="opts">${q.opts.map(o => `<button class="opt">${o}</button>`).join('')}${q.runaway ? `<button class="opt run">${q.runaway}</button>` : ''}</div>`}
     <div class="card react later">${q.react}</div>
     <button class="btn later" data-go="${i < QUIZ.length - 1 ? 'q' + (i + 1) : 'gifts'}" >${i < QUIZ.length - 1 ? 'Następne pytanie' : 'Dalej 😏'}</button>
   </section>`);
@@ -58,6 +67,7 @@ QUIZ.slice().reverse().forEach((q, ri) => {
 
 $$('.quiz').forEach(sec => {
   const opts = sec.querySelector('.opts');
+  if (!opts) return;
   const pick = btn => {
     opts.querySelectorAll('.opt').forEach(o => o.classList.toggle('sel', o === btn));
     sec.querySelector('.react').classList.add('in');
@@ -103,6 +113,53 @@ $$('.quiz').forEach(sec => {
   run.addEventListener('click', e => { if (run.dataset.tamed) pick(run); else dodge(e); });
 });
 
+/* ---------- TERMOMETR ---------- */
+(() => {
+  const sec = $('.heat').closest('.quiz');
+  const track = sec.querySelector('.heat-track'), num = sec.querySelector('.heat-num'),
+    lbl = sec.querySelector('.heat-lbl'), heat = sec.querySelector('.heat');
+  let p = 0, maxed = false, dragging = false, lastStep = -1, auto;
+  const set = v => {
+    p = Math.max(0, Math.min(1, v));
+    heat.style.setProperty('--h', p.toFixed(3));
+    app.style.setProperty('--hot', (p * .55).toFixed(3));
+    num.textContent = Math.round(-8 + p * 108);
+    if (!maxed) lbl.textContent = HEAT_LBL.find(([t]) => p <= t)[1];
+    const st = Math.floor(p * 12); if (st !== lastStep) { lastStep = st; if (dragging) haptic(5); }
+    if (p >= 1 && !maxed) overheat();
+  };
+  const fromEvent = e => { const r = track.getBoundingClientRect(); return (e.clientX - r.left - 18) / (r.width - 36); };
+  function overheat() {
+    maxed = true; dragging = false; cancelAnimationFrame(auto);
+    lbl.textContent = HEAT_LBL[HEAT_LBL.length - 1][1];
+    heat.classList.add('maxed'); app.classList.add('hot'); haptic(40);
+    const r = sec.querySelector('.heat-thumb').getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top, 70, true);
+    setTimeout(() => { sec.querySelector('.react').classList.add('in'); sec.querySelector('[data-go]').classList.add('in'); }, 500);
+  }
+  function autoHeat() {          // puściła za wcześnie? Mikołaj podkręca za nią
+    lbl.textContent = 'Za mało… Mikołaj podkręca 😏';
+    const from = p, t0 = performance.now();
+    const tick = now => {
+      const k = Math.min(1, (now - t0) / 1100), e = 1 - Math.pow(1 - k, 3);
+      if (!maxed) { heat.style.setProperty('--h', (from + (1 - from) * e).toFixed(3)); p = from + (1 - from) * e;
+        num.textContent = Math.round(-8 + p * 108); app.style.setProperty('--hot', (p * .55).toFixed(3)); }
+      if (k < 1) auto = requestAnimationFrame(tick); else set(1);
+    };
+    auto = requestAnimationFrame(tick);
+  }
+  track.addEventListener('pointerdown', e => {
+    if (maxed) return; cancelAnimationFrame(auto);
+    dragging = true; track.setPointerCapture(e.pointerId); set(fromEvent(e));
+  });
+  track.addEventListener('pointermove', e => { if (dragging && !maxed) set(fromEvent(e)); });
+  ['pointerup', 'pointercancel'].forEach(t => track.addEventListener(t, () => {
+    if (!dragging) return; dragging = false;
+    if (!maxed && p > .02) setTimeout(() => { if (!dragging && !maxed) autoHeat(); }, 450);
+  }));
+  set(0); lbl.textContent = 'Przesuń serduszko w prawo';
+})();
+
 /* ---------- NAWIGACJA ---------- */
 const steps = () => $$('.step');
 function go(name, instant) {
@@ -112,6 +169,7 @@ function go(name, instant) {
   if (instant) next.style.transition = 'none';
   next.classList.add('active'); next.scrollTop = 0; app.scrollTop = 0;
   if (instant) requestAnimationFrame(() => next.style.transition = '');
+  if (!next.querySelector('.heat')) app.classList.remove('hot');
   if (name === 'scratch') setTimeout(initScratch, 350);
   if (name === 'final') playFinal(instant);
 }
@@ -144,6 +202,8 @@ const GIFTS = [
   { e: '🎶', t: 'Muzyka na żywo', d: 'Muzyka na żywo rozpali nas w te zimne noce… a to, co będzie potem, zostaje między nami 🔥' },
   { e: '🧖‍♀️', t: 'Gorąco', d: 'Po spacerach sauna, jacuzzi i gorące źródła. Dress code: strój kąpielowy. Przynajmniej na początku 😈' },
 ];
+const LOCK = ['Tylko dla dorosłych 🔒 Otworzysz na miejscu 😈', 'Nie podglądaj 🙈', 'Cierpliwości, Bejb 😘'];
+let lockN = 0;
 const opened = new Set();
 let giftSwap = 0;
 function showGift(i) {
@@ -173,7 +233,7 @@ $$('.gift').forEach(btn => btn.addEventListener('click', () => {
   const id = btn.dataset.gift;
   if (id === 'lock') {
     btn.classList.remove('shake'); btn.offsetWidth; btn.classList.add('shake');
-    haptic(30); toast('Tylko dla dorosłych 🔒 Otworzysz na miejscu 😈');
+    haptic(30); toast(LOCK[lockN++ % LOCK.length]);
     return;
   }
   const i = +id;
@@ -266,7 +326,34 @@ function playFinal(returning) {
     haptic(25);
   }, returning ? 900 : 1600);
 }
-$('#reserve').addEventListener('click', () => {
+const HOLD = 1400;
+const rb = $('#reserve');
+let hold = null;
+function holdEnd(cancelled) {
+  if (!hold) return;
+  cancelAnimationFrame(hold.raf);
+  const short = performance.now() - hold.t0 < 350;
+  hold = null; rb.classList.remove('holding');
+  if (cancelled) { rb.style.setProperty('--p', 0); if (short) toast('Przytrzymaj dłużej, podpis buziakiem trwa chwilę 😘'); }
+}
+rb.addEventListener('pointerdown', e => {
+  if (state.reserved || hold) return;
+  e.preventDefault();
+  hold = { t0: performance.now(), last: 0 }; rb.classList.add('holding');
+  const tick = now => {
+    if (!hold) return;
+    const p = Math.min(1, (now - hold.t0) / HOLD);
+    rb.style.setProperty('--p', p.toFixed(3));
+    const st = Math.floor(p * 7); if (st > hold.last) { hold.last = st; haptic(6 + st * 2); }
+    if (p >= 1) { holdEnd(false); reserve(); return; }
+    hold.raf = requestAnimationFrame(tick);
+  };
+  hold.raf = requestAnimationFrame(tick);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(t => rb.addEventListener(t, () => holdEnd(true)));
+rb.addEventListener('contextmenu', e => e.preventDefault());
+rb.addEventListener('click', e => { if (e.detail === 0) reserve(); });   // klawiatura
+function reserve() {
   if (state.reserved) return;
   state.reserved = true; save(); haptic(30);
   const f = $('.final'), r = $('#reserve').getBoundingClientRect();
@@ -276,7 +363,37 @@ $('#reserve').addEventListener('click', () => {
     const t = $('#ticket').getBoundingClientRect();
     burst(t.right - 50, t.top + 150, 40); haptic(35);
   }, 800);
+  setTimeout(() => {                                     // buziak ląduje na bilecie
+    const k = $('.kiss').getBoundingClientRect();
+    burst(k.left + k.width / 2, k.top + k.height / 2, 30, true); haptic(25);
+  }, 1350);
+}
+
+/* ---------- ODLICZANIE ---------- */
+const TRIP = new Date(2026, 11, 17, 7, 0, 0), BACK = new Date(2026, 11, 20, 23, 59, 59);
+const pad2 = n => String(n).padStart(2, '0');
+function countdown() {
+  const el = $('#countdown'), now = new Date(), ms = TRIP - now;
+  if (now > BACK) el.innerHTML = 'Było cudownie. Powtórzymy? ❤︎';
+  else if (ms <= 0) el.innerHTML = 'To już! Wsiadaj, jedziemy 🚗';
+  else {
+    const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    el.innerHTML = `<span>do wyjazdu</span><b>${d}</b> dni <b>${pad2(h)}</b> godz <b>${pad2(m)}</b> min <b>${pad2(s % 60)}</b> s`;
+  }
+}
+countdown(); setInterval(countdown, 1000);
+
+/* ---------- BILET: lekkie przechylenie pod palcem ---------- */
+const tk = $('#ticket');
+tk.addEventListener('pointermove', e => {
+  const r = tk.getBoundingClientRect();
+  tk.style.setProperty('--ry', ((e.clientX - r.left) / r.width - .5) * 10 + 'deg');
+  tk.style.setProperty('--rx', -((e.clientY - r.top) / r.height - .5) * 8 + 'deg');
+  tk.style.setProperty('--gx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
 });
+['pointerleave', 'pointerup', 'pointercancel'].forEach(t => tk.addEventListener(t, () => {
+  tk.style.setProperty('--rx', '0deg'); tk.style.setProperty('--ry', '0deg'); tk.style.removeProperty('--gx');
+}));
 
 /* ---------- ŚNIEG ---------- */
 const snow = $('#snow'), sctx = snow.getContext('2d');
@@ -293,12 +410,14 @@ function mkFlake(anyY) {
   return { x: Math.random() * SW, y: anyY ? Math.random() * SH : -6, r: Math.random() * 2.2 + .6,
     v: Math.random() * .6 + .25, s: Math.random() * 2 * Math.PI, a: Math.random() * .5 + .35 };
 }
+let hotSnow = false;
+new MutationObserver(() => { hotSnow = app.classList.contains('hot'); }).observe(app, { attributes: true, attributeFilter: ['class'] });
 function snowLoop() {
   sctx.clearRect(0, 0, SW, SH);
   for (const f of flakes) {
     f.y += f.v * (reduce ? .3 : 1); f.s += .012; f.x += Math.sin(f.s) * .35;
     if (f.y > SH + 6) Object.assign(f, mkFlake(false));
-    sctx.globalAlpha = f.a; sctx.fillStyle = '#f8d9cc';
+    sctx.globalAlpha = f.a; sctx.fillStyle = hotSnow ? '#ff7d93' : '#f8d9cc';
     sctx.beginPath(); sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); sctx.fill();
   }
   requestAnimationFrame(snowLoop);
@@ -327,7 +446,7 @@ function cfLoop() {
   for (const p of parts) {
     p.life++; p.vy += p.g; p.vx *= .985; p.vy *= .985; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
     cctx.save(); cctx.globalAlpha = Math.max(0, 1 - p.life / p.max); cctx.translate(p.x, p.y); cctx.rotate(p.rot);
-    if (p.heart) { cctx.font = '16px serif'; cctx.fillText('❤', -8, 6); }
+    if (p.heart) { cctx.fillStyle = p.c === '#ffffff' || p.c === '#f5e1d8' ? '#d4153b' : p.c; cctx.font = '18px Georgia, serif'; cctx.fillText('\u2764\uFE0E', -8, 6); }
     else { cctx.fillStyle = p.c; cctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); }
     cctx.restore();
   }

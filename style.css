@@ -230,6 +230,53 @@ button{font:inherit;color:inherit}
 .pack li i{position:absolute;left:0;top:0;font-style:normal}
 .pack-note{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
 
+/* ---------- TERMOMETR ---------- */
+.heat{--h:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 2px}
+.heat-read{font-family:var(--fd);font-style:italic;font-weight:600;font-size:84px;line-height:.9;font-variant-numeric:tabular-nums;
+  color:color-mix(in srgb,#ff3b5c calc(var(--h)*100%),#f5e1d8);text-shadow:0 0 calc(var(--h)*34px) rgba(255,40,80,calc(var(--h)*.8))}
+.heat-read sup{font-size:.36em;vertical-align:.95em;margin-left:2px}
+.heat-lbl{font-family:var(--fd);font-style:italic;font-weight:600;font-size:21px;color:var(--rose);min-height:26px;text-align:center}
+.heat-track{position:relative;width:100%;height:56px;touch-action:none;cursor:pointer;margin-top:6px}
+.heat-track::before{content:"";position:absolute;left:0;right:0;top:50%;height:12px;margin-top:-6px;border-radius:12px;
+  background:var(--surface);border:1px solid var(--line)}
+.heat-fill{position:absolute;left:0;top:50%;height:12px;margin-top:-6px;border-radius:12px;
+  width:calc(18px + var(--h)*(100% - 36px));background:linear-gradient(90deg,#f5e1d8,#e8b4a0 35%,#d4153b 75%,#ff3b5c);
+  box-shadow:0 0 calc(var(--h)*24px) rgba(255,40,80,calc(var(--h)*.9))}
+.heat-thumb{position:absolute;top:50%;left:calc(var(--h)*(100% - 36px));width:36px;height:36px;margin-top:-18px;border-radius:50%;
+  display:grid;place-items:center;font-size:18px;color:#d4153b;background:linear-gradient(160deg,#fff1ea,#f2c9b6);
+  box-shadow:0 6px 16px rgba(0,0,0,.45),0 0 0 calc(var(--h)*6px) rgba(255,59,92,.25);transform:scale(calc(1 + var(--h)*.2))}
+.heat-scale{display:flex;justify-content:space-between;width:100%;padding:0 6px;font-size:18px;opacity:.85}
+.heat.maxed .heat-read{animation:hotShake .5s ease 2}
+.heat.maxed .heat-thumb{animation:beat 1s ease-in-out infinite}
+@keyframes hotShake{20%{transform:translateX(-4px) rotate(-2deg)}40%{transform:translateX(4px) rotate(2deg)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+@keyframes beat{0%,100%{transform:scale(1.2)}30%{transform:scale(1.38)}60%{transform:scale(1.25)}}
+.heat-glow{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:var(--hot,0);transition:opacity .25s ease;
+  background:radial-gradient(130% 75% at 50% 110%,rgba(255,30,70,.75),transparent 60%),radial-gradient(90% 60% at 50% -10%,rgba(212,21,59,.5),transparent 65%)}
+.app:not(.hot) .heat-glow{--hot:0;opacity:0;transition:opacity 1.2s ease}
+.app.hot .heat-glow{opacity:.75;animation:glowPulse 2.4s ease-in-out infinite}
+@keyframes glowPulse{50%{opacity:1}}
+
+/* ---------- PODPIS BUZIAKIEM ---------- */
+.btn.hold{position:relative;overflow:hidden;touch-action:none;-webkit-touch-callout:none}
+.hold-fill{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p,0));
+  background:linear-gradient(90deg,rgba(212,21,59,.55),rgba(255,59,92,.8));transition:transform .35s ease}
+.btn.hold.holding .hold-fill{transition:none}
+.btn.hold.holding{transform:scale(.97);animation:none}
+.hold-txt{position:relative}
+.kiss{position:absolute;right:62px;bottom:8px;width:70px;height:auto;transform:rotate(-14deg);opacity:0;pointer-events:none;mix-blend-mode:multiply}
+.is-reserved .kiss{animation:kissIn .5s cubic-bezier(.3,1.5,.5,1) 1.3s both}
+@keyframes kissIn{from{opacity:0;transform:rotate(-14deg) scale(1.9)}to{opacity:.92;transform:rotate(-14deg) scale(1)}}
+.countdown{text-align:center;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:6px;letter-spacing:.02em}
+.countdown span{display:block;font-size:10px;letter-spacing:.22em;text-transform:uppercase;font-weight:700;margin-bottom:4px}
+.countdown b{font-family:var(--fd);font-style:italic;font-weight:600;font-size:22px;color:var(--rose);margin:0 1px 0 4px}
+
+/* ---------- BILET: połysk + przechylenie ---------- */
+.ticket{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .4s ease}
+.ticket::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;
+  background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.75) 45%,rgba(255,210,230,.5) 50%,transparent 62%) var(--gx,-160%) 0/250% 100% no-repeat;
+  animation:foil 5.5s ease-in-out 2.2s infinite}
+@keyframes foil{0%{background-position:-160% 0}35%,100%{background-position:260% 0}}
+
 /* auto-dopasowanie: gdy treść się nie mieści, lekko ją pomniejszamy zamiast scrolla */
 .step > *{zoom:var(--z,1)}
 .measuring,.measuring *{transition:none!important;animation:none!important}

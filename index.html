@@ -19,6 +19,7 @@
 <body>
 <main class="app" id="app">
   <canvas id="snow" aria-hidden="true"></canvas>
+  <div class="heat-glow" aria-hidden="true"></div>
 
   <!-- 0. Koperta -->
   <section class="step center" data-step="envelope">
@@ -31,7 +32,7 @@
       <span class="seal">B</span>
     </button>
     <h1 class="disp">Ściśle tajne.<br>Tylko dla oczu Bejb 🤫</h1>
-    <p class="small">Najlepiej otwórz, jak nikt nie patrzy 😏</p>
+    <p class="small">Usiądź wygodnie. Mikołaj trochę się rozgadał ✦</p>
     <button class="btn" id="openEnv">Otwórz przesyłkę</button>
   </section>
 
@@ -91,15 +92,31 @@
         </div>
       </div></div>
       <div class="stamp"><span>ZATWIERDZONO<b>Mikołaj</b></span></div>
+      <svg class="kiss" viewBox="0 0 100 62" aria-hidden="true">
+        <defs><filter id="lipstick" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" result="d"/>
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.45" result="m"/>
+          <feComposite in="d" in2="m" operator="in"/>
+        </filter></defs>
+        <g filter="url(#lipstick)" fill="#b3122f">
+          <path d="M4 31C17 13 33 5 44 14c3 3 9 3 12 0C67 5 83 13 96 31 82 31 66 33.5 50 33.5S18 31 4 31Z"/>
+          <path d="M4 33c15 2 30 3.5 46 3.5S81 35 96 33C84 50 67 58 50 58S16 50 4 33Z"/>
+        </g>
+        <g stroke="#f3d3c4" stroke-width=".9" opacity=".55" fill="none">
+          <path d="M30 14l2 15M40 13l1 16M60 13l-1 16M70 14l-2 15M24 38l3 12M36 39l1 15M50 40v16M64 39l-1 15M76 38l-3 12"/>
+        </g>
+      </svg>
     </div>
 
     <div class="collapse cta"><div class="cta-in">
-      <p class="pre-note">Ten termin czeka tylko na Twoje potwierdzenie 😏</p>
-      <button class="btn wide pulse" id="reserve">Rezerwuję!</button>
+      <p class="pre-note">Ten termin czeka już tylko na Twój podpis 😏</p>
+      <button class="btn wide pulse hold" id="reserve"><span class="hold-fill"></span><span class="hold-txt">Przytrzymaj, żeby podpisać 💋</span></button>
     </div></div>
 
     <div class="collapse res"><div>
-      <p class="reserved">Zarezerwowane. Nie ma odwrotu 😘</p>
+      <p class="reserved">Podpisane. Nie ma odwrotu 😘</p>
+      <p class="countdown" id="countdown">&nbsp;</p>
     </div></div>
 
     <div class="collapse after"><div class="after-in">
