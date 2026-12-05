@@ -40,10 +40,10 @@ const QUIZ = [
     react: 'Dobra odpowiedź. Spokojnie, dostaniesz wszystkie trzy 😘' },
   { q: 'Czy jesteś gotowa na kilka nocy tylko we dwoje?', opts: ['Tak', 'Bardzo, bardzo tak'],
     react: 'Niunia i Zuzia też się zgodziły (za smaczki 🐶🐶)' },
-  { q: 'Jak gorący ma być ten wyjazd?', heat: true,
-    react: 'Zanotowano: temperatura krytyczna 🔥 Mikołaj radzi spakować mniej ubrań, niż planowałaś 😈' },
+  { q: 'Ile stopni ma mieć Twój prezent?', heat: true,
+    react: 'Zanotowano: temperatura krytyczna 🔥 Mikołaj już wie, co z tym zrobić 😈' },
 ];
-const HEAT_LBL = [[.2, 'Zimno jak na Gubałówce 🧊'], [.45, 'Ciepło jak przy kominku ☕'], [.75, 'Gorąco jak w saunie 🔥'],
+const HEAT_LBL = [[.2, 'Zimno jak w grudniu 🧊'], [.45, 'Ciepło jak przy kominku ☕'], [.75, 'Gorąco jak w saunie 🔥'],
   [.999, 'Coraz goręcej… 😏'], [1, 'Przegrzanie! Mikołaj ostrzegał 😈']];
 const DODGE = ['Na pewno? 🤨', 'Hehe, nie 😏', 'Nie ma opcji', 'Mikołaj widzi…', 'Serio? 🙈'];
 const introEl = $('[data-step="intro"]');
